@@ -11,9 +11,6 @@
 
 #define INVISIBLE_ACTOR_MAX 20
 
-#define MASS_IMMOVABLE 0xFF // Cannot be pushed by OC colliders
-#define MASS_HEAVY 0xFE // Can only be pushed by OC colliders from actors with IMMOVABLE or HEAVY mass.
-
 // These are default parameters used for "animation fidgeting", which procedurally generate actor idle animations.
 // These calculations may be performed within individual actors, or by using fidget tables with `Actor_UpdateFidgetTables`.
 #define FIDGET_FREQ_Y 0x814
