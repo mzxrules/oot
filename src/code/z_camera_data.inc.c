@@ -1,4 +1,5 @@
 #include "array_count.h"
+#include "attributes.h"
 #include "ultra64.h"
 
 typedef struct CameraModeValue {
@@ -1476,8 +1477,7 @@ CameraModeValue sSetNormal4ModeTalkData[] = {
  * =====================================================================
  */
 
-#define CAM_SETTING_MODE_ENTRY(func, data) \
-    { func, ARRAY_COUNT(data), data }
+#define CAM_SETTING_MODE_ENTRY(func, data) { func, ARRAY_COUNT(data), data }
 
 CameraMode sCamSetNormal0Modes[] = {
     CAM_SETTING_MODE_ENTRY(CAM_FUNC_NORM1, sSetNormal0ModeNormalData),            // CAM_MODE_NORMAL
@@ -2687,4 +2687,4 @@ PlayState* D_8015BD7C;
 DebugCam D_8015BD80;
 #endif
 
-CollisionPoly* playerFloorPoly;
+CollisionPoly* sPlayerFloorPoly;

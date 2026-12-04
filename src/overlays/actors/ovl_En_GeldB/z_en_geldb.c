@@ -1,11 +1,6 @@
-/*
- * File: z_en_geldb.c
- * Overlay: ovl_En_GeldB
- * Description: Gerudo fighter
- */
-
 #include "z_en_geldb.h"
 
+#include "attributes.h"
 #include "libc64/qrand.h"
 #include "array_count.h"
 #include "gfx.h"
@@ -15,6 +10,7 @@
 #include "segmented_address.h"
 #include "sequence.h"
 #include "sfx.h"
+#include "stack_pad.h"
 #include "sys_matrix.h"
 #include "z_en_item00.h"
 #include "z_lib.h"
@@ -228,14 +224,14 @@ static InitChainEntry sInitChain[] = {
     ICHAIN_F32_DIV1000(gravity, -3000, ICHAIN_STOP),
 };
 
-static Vec3f sUnusedOffset = { 1100.0f, -700.0f, 0.0f };
+UNUSED static Vec3f sUnusedOffset = { 1100.0f, -700.0f, 0.0f };
 
 void EnGeldB_SetupAction(EnGeldB* this, EnGeldBActionFunc actionFunc) {
     this->actionFunc = actionFunc;
 }
 
 void EnGeldB_Init(Actor* thisx, PlayState* play) {
-    s32 pad;
+    STACK_PAD(s32);
     EffectBlureInit1 blureInit;
     EnGeldB* this = (EnGeldB*)thisx;
 
@@ -278,7 +274,7 @@ void EnGeldB_Init(Actor* thisx, PlayState* play) {
 }
 
 void EnGeldB_Destroy(Actor* thisx, PlayState* play) {
-    s32 pad;
+    STACK_PAD(s32);
     EnGeldB* this = (EnGeldB*)thisx;
 
     func_800F5B58();
@@ -395,8 +391,8 @@ void EnGeldB_Wait(EnGeldB* this, PlayState* play) {
         this->actor.focus.pos = this->actor.world.pos;
         this->actor.bgCheckFlags &= ~BGCHECKFLAG_GROUND_TOUCH;
         this->actor.velocity.y = 0.0f;
-        Actor_SpawnFloorDustRing(play, &this->actor, &this->leftFootPos, 3.0f, 2, 2.0f, 0, 0, false);
         Actor_SpawnFloorDustRing(play, &this->actor, &this->rightFootPos, 3.0f, 2, 2.0f, 0, 0, false);
+        Actor_SpawnFloorDustRing(play, &this->actor, &this->leftFootPos, 3.0f, 2, 2.0f, 0, 0, false);
     }
     if (SkelAnime_Update(&this->skelAnime)) {
         EnGeldB_SetupReady(this);
@@ -420,8 +416,8 @@ void EnGeldB_Flee(EnGeldB* this, PlayState* play) {
     }
     if (this->skelAnime.curFrame == 2.0f) {
         this->actor.gravity = 0.0f;
-        Actor_SpawnFloorDustRing(play, &this->actor, &this->leftFootPos, 3.0f, 2, 2.0f, 0, 0, false);
         Actor_SpawnFloorDustRing(play, &this->actor, &this->rightFootPos, 3.0f, 2, 2.0f, 0, 0, false);
+        Actor_SpawnFloorDustRing(play, &this->actor, &this->leftFootPos, 3.0f, 2, 2.0f, 0, 0, false);
     }
     if (SkelAnime_Update(&this->skelAnime)) {
         Math_SmoothStepToF(&this->actor.world.pos.y, this->actor.floorHeight + 300.0f, 1.0f, 20.5f, 0.0f);
@@ -443,7 +439,7 @@ void EnGeldB_SetupReady(EnGeldB* this) {
 
 void EnGeldB_Ready(EnGeldB* this, PlayState* play) {
     Player* player = GET_PLAYER(play);
-    s32 pad;
+    STACK_PAD(s32);
     s16 angleToLink;
 
     SkelAnime_Update(&this->skelAnime);
@@ -507,9 +503,11 @@ void EnGeldB_SetupAdvance(EnGeldB* this, PlayState* play) {
 void EnGeldB_Advance(EnGeldB* this, PlayState* play) {
     s32 prevFrame;
     s32 beforeCurFrame;
-    s32 absPlaySpeed;
+    STACK_PAD(s32);
     s16 facingAngletoLink;
     Player* player = GET_PLAYER(play);
+    STACK_PADS(s32, 2);
+    f32 absPlaySpeed;
 
     if (!EnGeldB_DodgeRanged(play, this)) {
         Math_SmoothStepToS(&this->actor.shape.rot.y, this->actor.yawTowardsPlayer, 1, 0x2EE, 0);
@@ -534,9 +532,9 @@ void EnGeldB_Advance(EnGeldB* this, PlayState* play) {
 
         prevFrame = (s32)this->skelAnime.curFrame;
         SkelAnime_Update(&this->skelAnime);
-        beforeCurFrame = (s32)(this->skelAnime.curFrame - ABS(this->skelAnime.playSpeed));
-        absPlaySpeed = (s32)(f32)ABS(this->skelAnime.playSpeed);
-
+        absPlaySpeed = ABS(this->skelAnime.playSpeed);
+        beforeCurFrame = (s32)(this->skelAnime.curFrame - absPlaySpeed);
+        absPlaySpeed = ABS(this->skelAnime.playSpeed); // yes it does this twice.
         if (!Actor_IsFacingPlayer(&this->actor, 0x11C7)) {
             if (Rand_ZeroOne() > 0.5f) {
                 EnGeldB_SetupCircle(this);
@@ -570,12 +568,10 @@ void EnGeldB_Advance(EnGeldB* this, PlayState* play) {
             if ((play->gameplayFrames & 0x5F) == 0) {
                 Actor_PlaySfx(&this->actor, NA_SE_EN_GERUDOFT_BREATH);
             }
-            if (prevFrame != (s32)this->skelAnime.curFrame) {
-                s32 afterPrevFrame = absPlaySpeed + prevFrame;
-
-                if (((beforeCurFrame < 0) && (afterPrevFrame > 0)) || ((beforeCurFrame < 4) && (afterPrevFrame > 4))) {
-                    Actor_PlaySfx(&this->actor, NA_SE_EN_MUSI_LAND);
-                }
+            if ((prevFrame != (s32)this->skelAnime.curFrame) &&
+                ((beforeCurFrame < 0 && (s32)absPlaySpeed + prevFrame > 0) ||
+                 (beforeCurFrame < 4 && (s32)absPlaySpeed + prevFrame > 4))) {
+                Actor_PlaySfx(&this->actor, NA_SE_EN_MUSI_LAND);
             }
         }
     }
@@ -674,7 +670,7 @@ void EnGeldB_Circle(EnGeldB* this, PlayState* play) {
     s16 phi_v1;
     s32 afterPrevFrame;
     s32 prevFrame;
-    s32 pad;
+    STACK_PAD(s32);
     s32 beforeCurFrame;
     Player* player = GET_PLAYER(play);
 
@@ -788,7 +784,7 @@ void EnGeldB_SetupSpinDodge(EnGeldB* this, PlayState* play) {
 void EnGeldB_SpinDodge(EnGeldB* this, PlayState* play) {
     s16 phi_v1;
     s32 prevFrame;
-    s32 pad;
+    STACK_PAD(s32);
     s32 beforeCurFrame;
     s32 afterPrevFrame;
 
@@ -956,8 +952,8 @@ void EnGeldB_SpinAttack(EnGeldB* this, PlayState* play) {
     if ((s32)this->skelAnime.curFrame < 9) {
         this->actor.shape.rot.y = this->actor.world.rot.y = this->actor.yawTowardsPlayer;
     } else if ((s32)this->skelAnime.curFrame == 13) {
-        Actor_SpawnFloorDustRing(play, &this->actor, &this->leftFootPos, 3.0f, 2, 2.0f, 0, 0, false);
         Actor_SpawnFloorDustRing(play, &this->actor, &this->rightFootPos, 3.0f, 2, 2.0f, 0, 0, false);
+        Actor_SpawnFloorDustRing(play, &this->actor, &this->leftFootPos, 3.0f, 2, 2.0f, 0, 0, false);
         this->swordState = 1;
         this->actor.speed = 10.0f;
         Actor_PlaySfx(&this->actor, NA_SE_EN_GERUDOFT_ATTACK);
@@ -1123,8 +1119,8 @@ void EnGeldB_SetupJump(EnGeldB* this) {
 void EnGeldB_Jump(EnGeldB* this, PlayState* play) {
     Math_SmoothStepToS(&this->actor.shape.rot.y, this->actor.yawTowardsPlayer, 1, 0xFA0, 1);
     if (this->actor.velocity.y >= 5.0f) {
-        func_800355B8(play, &this->leftFootPos);
         func_800355B8(play, &this->rightFootPos);
+        func_800355B8(play, &this->leftFootPos);
     }
     if (SkelAnime_Update(&this->skelAnime) &&
         (this->actor.bgCheckFlags & (BGCHECKFLAG_GROUND | BGCHECKFLAG_GROUND_TOUCH))) {
@@ -1156,7 +1152,7 @@ void EnGeldB_SetupBlock(EnGeldB* this) {
 
 void EnGeldB_Block(EnGeldB* this, PlayState* play) {
     Player* player = GET_PLAYER(play);
-    s32 pad;
+    STACK_PAD(s32);
     s16 angleToLink;
     s16 angleFacingLink;
 
@@ -1382,7 +1378,7 @@ void EnGeldB_TurnHead(EnGeldB* this, PlayState* play) {
 }
 
 void EnGeldB_CollisionCheck(EnGeldB* this, PlayState* play) {
-    s32 pad;
+    STACK_PAD(s32);
     EnItem00* key;
 
     if (this->blockCollider.base.acFlags & AC_BOUNCED) {
@@ -1424,7 +1420,7 @@ void EnGeldB_CollisionCheck(EnGeldB* this, PlayState* play) {
 }
 
 void EnGeldB_Update(Actor* thisx, PlayState* play) {
-    s32 pad;
+    STACK_PAD(s32);
     EnGeldB* this = (EnGeldB*)thisx;
 
     EnGeldB_CollisionCheck(this, play);
@@ -1463,14 +1459,14 @@ s32 EnGeldB_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f*
     EnGeldB* this = (EnGeldB*)thisx;
 
     OPEN_DISPS(play->state.gfxCtx, "../z_en_geldB.c", 2507);
-    if (limbIndex == GERUDO_RED_LIMB_NECK) {
+    if (limbIndex == GERUDO_RED_LIMB_HEAD_ROOT) {
         rot->z += this->headRot.x;
         rot->x += this->headRot.y;
         rot->y += this->headRot.z;
     } else if (limbIndex == GERUDO_RED_LIMB_HEAD) {
         gDPPipeSync(POLY_OPA_DISP++);
         gDPSetEnvColor(POLY_OPA_DISP++, 80, 60, 10, 255);
-    } else if ((limbIndex == GERUDO_RED_LIMB_R_SWORD) || (limbIndex == GERUDO_RED_LIMB_L_SWORD)) {
+    } else if ((limbIndex == GERUDO_RED_LIMB_RIGHT_SWORD) || (limbIndex == GERUDO_RED_LIMB_LEFT_SWORD)) {
         gDPPipeSync(POLY_OPA_DISP++);
         gDPSetEnvColor(POLY_OPA_DISP++, 140, 170, 230, 255);
         gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 255, 255, 255, 255);
@@ -1496,7 +1492,7 @@ void EnGeldB_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* ro
     EnGeldB* this = (EnGeldB*)thisx;
     s32 bodyPart = -1;
 
-    if (limbIndex == GERUDO_RED_LIMB_R_SWORD) {
+    if (limbIndex == GERUDO_RED_LIMB_RIGHT_SWORD) {
         Matrix_MultVec3f(&swordQuadOffset1, &this->swordCollider.dim.quad[1]);
         Matrix_MultVec3f(&swordQuadOffset0, &this->swordCollider.dim.quad[0]);
         Matrix_MultVec3f(&swordQuadOffset3, &this->swordCollider.dim.quad[3]);
@@ -1514,49 +1510,46 @@ void EnGeldB_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* ro
             EffectBlure_AddVertex(Effect_GetByIndex(this->blureIndex), &swordTip, &swordHilt);
         }
     } else {
-        Actor_SetFeetPos(&this->actor, limbIndex, GERUDO_RED_LIMB_L_FOOT, &footOffset, GERUDO_RED_LIMB_R_FOOT,
+        Actor_SetFeetPos(&this->actor, limbIndex, GERUDO_RED_LIMB_LEFT_FOOT, &footOffset, GERUDO_RED_LIMB_RIGHT_FOOT,
                          &footOffset);
     }
-
-    if (limbIndex == GERUDO_RED_LIMB_L_FOOT) {
-        Matrix_MultVec3f(&footOffset, &this->leftFootPos);
-    } else if (limbIndex == GERUDO_RED_LIMB_R_FOOT) {
+    if (limbIndex == GERUDO_RED_LIMB_LEFT_FOOT) {
         Matrix_MultVec3f(&footOffset, &this->rightFootPos);
+    } else if (limbIndex == GERUDO_RED_LIMB_RIGHT_FOOT) {
+        Matrix_MultVec3f(&footOffset, &this->leftFootPos);
     }
-
     if (this->iceTimer != 0) {
         switch (limbIndex) {
-            case GERUDO_RED_LIMB_NECK:
+            case GERUDO_RED_LIMB_HEAD_ROOT:
                 bodyPart = 0;
                 break;
-            case GERUDO_RED_LIMB_L_SWORD:
+            case GERUDO_RED_LIMB_LEFT_SWORD:
                 bodyPart = 1;
                 break;
-            case GERUDO_RED_LIMB_R_SWORD:
+            case GERUDO_RED_LIMB_RIGHT_SWORD:
                 bodyPart = 2;
                 break;
-            case GERUDO_RED_LIMB_L_UPPER_ARM:
+            case GERUDO_RED_LIMB_LEFT_ARM:
                 bodyPart = 3;
                 break;
-            case GERUDO_RED_LIMB_R_UPPER_ARM:
+            case GERUDO_RED_LIMB_RIGHT_ARM:
                 bodyPart = 4;
                 break;
             case GERUDO_RED_LIMB_TORSO:
                 bodyPart = 5;
                 break;
-            case GERUDO_RED_LIMB_WAIST:
+            case GERUDO_RED_LIMB_PELVIS:
                 bodyPart = 6;
                 break;
-            case GERUDO_RED_LIMB_L_FOOT:
+            case GERUDO_RED_LIMB_LEFT_FOOT:
                 bodyPart = 7;
                 break;
-            case GERUDO_RED_LIMB_R_FOOT:
+            case GERUDO_RED_LIMB_RIGHT_FOOT:
                 bodyPart = 8;
                 break;
             default:
                 break;
         }
-
         if (bodyPart >= 0) {
             Vec3f limbPos;
 
@@ -1581,7 +1574,7 @@ void EnGeldB_Draw(Actor* thisx, PlayState* play) {
     };
     static void* eyeTextures[] = { gGerudoRedEyeOpenTex, gGerudoRedEyeHalfTex, gGerudoRedEyeShutTex,
                                    gGerudoRedEyeHalfTex };
-    s32 pad;
+    STACK_PAD(s32);
     EnGeldB* this = (EnGeldB*)thisx;
 
     OPEN_DISPS(play->state.gfxCtx, "../z_en_geldB.c", 2672);
@@ -1597,7 +1590,7 @@ void EnGeldB_Draw(Actor* thisx, PlayState* play) {
             if (this->timer == 0) {
                 if ((INV_CONTENT(ITEM_HOOKSHOT) == ITEM_NONE) || (INV_CONTENT(ITEM_LONGSHOT) == ITEM_NONE)) {
                     play->nextEntranceIndex = ENTR_GERUDO_VALLEY_1;
-                } else if (GET_EVENTCHKINF(EVENTCHKINF_C7)) {
+                } else if (GET_EVENTCHKINF(EVENTCHKINF_GERUDO_CAUGHT_TOWER_FALL)) {
                     play->nextEntranceIndex = ENTR_GERUDOS_FORTRESS_18;
                 } else {
                     play->nextEntranceIndex = ENTR_GERUDOS_FORTRESS_17;

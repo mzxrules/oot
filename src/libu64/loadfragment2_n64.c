@@ -8,6 +8,7 @@
  */
 #include "libc64/malloc.h"
 #include "libu64/overlay.h"
+#include "stack_pad.h"
 #include "translation.h"
 #include "dma.h"
 
@@ -20,7 +21,7 @@ s32 gOverlayLogSeverity = 2;
 #define MIPS_REG_RT(insn) (((insn) >> 0x10) & 0x1F)
 
 // Extract MIPS jump target from an instruction word
-#define MIPS_JUMP_TARGET(insn) (((insn)&0x03FFFFFF) << 2)
+#define MIPS_JUMP_TARGET(insn) (((insn) & 0x03FFFFFF) << 2)
 
 /**
  * Performs runtime relocation of overlay files, loadable code segments.
@@ -143,7 +144,7 @@ void Overlay_Relocate(void* allocatedRamAddr, OverlayRelocationSection* ovlReloc
 }
 
 size_t Overlay_Load(uintptr_t vromStart, uintptr_t vromEnd, void* vramStart, void* vramEnd, void* allocatedRamAddr) {
-    s32 pad[2];
+    STACK_PADS(s32, 2);
     s32 size = vromEnd - vromStart;
     uintptr_t end;
     OverlayRelocationSection* ovlRelocs;
