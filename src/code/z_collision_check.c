@@ -2335,8 +2335,7 @@ void CollisionCheck_ATQuadVsACCyl(PlayState* play, UNUSED CollisionCheckContext*
 }
 
 #if DEBUG_FEATURES
-UNUSED static s8 sBssDummy3;
-UNUSED static s8 sBssDummy4;
+UNUSED static s8 sBssDummy1;
 #endif
 
 void CollisionCheck_ATTrisVsACTris(PlayState* play, UNUSED CollisionCheckContext* colChkCtx, Collider* atCol,

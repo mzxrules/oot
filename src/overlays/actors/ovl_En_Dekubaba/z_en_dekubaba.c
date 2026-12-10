@@ -248,7 +248,7 @@ void EnDekubaba_Init(Actor* thisx, PlayState* play) {
                 sJntSphElementsInit[i].dim.modelSphere.radius * 2.5f;
         }
         if (!LINK_IS_ADULT) {
-            sDamageTableBig.table[27] = DMG_ENTRY(4, EN_DEKUBABA_DMG_REACT_NONE);
+            sDamageTableBig.table[TABLE_ID_JUMP_MASTER] = DMG_ENTRY(4, EN_DEKUBABA_DMG_REACT_NONE);
         }
         CollisionCheck_SetInfo(&this->actor.colChkInfo, &sDamageTableBig, &sColChkInfoInit);
         this->actor.colChkInfo.health = 4;
@@ -260,7 +260,7 @@ void EnDekubaba_Init(Actor* thisx, PlayState* play) {
             this->collider.elements[i].dim.worldSphere.radius = this->collider.elements[i].dim.modelSphere.radius;
         }
         if (!LINK_IS_ADULT) {
-            sDamageTableNormal.table[27] = DMG_ENTRY(4, EN_DEKUBABA_DMG_REACT_NONE);
+            sDamageTableNormal.table[TABLE_ID_JUMP_MASTER] = DMG_ENTRY(4, EN_DEKUBABA_DMG_REACT_NONE);
         }
         CollisionCheck_SetInfo(&this->actor.colChkInfo, &sDamageTableNormal, &sColChkInfoInit);
         this->actor.naviEnemyId = NAVI_ENEMY_DEKU_BABA;

@@ -1,7 +1,7 @@
 #include "array_count.h"
 #include "printf.h"
 #include "translation.h"
-#include "collision_check.h"
+#include "collision_btltbls.h"
 
 static DamageTable sDamageTablePresets[] = {
     { {
